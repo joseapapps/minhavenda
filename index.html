@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#FF6B35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>VendaFácil - Sistema PDV</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@zxing/library@latest/umd/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+:root {
+  --primary: #FF6B35;
+  --primary-dark: #e55a25;
+  --primary-light: #FF8E53;
+  --secondary: #4ECDC4;
+  --accent: #FFE66D;
+  --bg: #FFF8F0;
+  --card: #FFFFFF;
+  --text: #2D3436;
+  --text-soft: #636e72;
+  --border: #FFE0CC;
+  --success: #00B894;
+  --danger: #E17055;
+  --warning: #FDCB6E;
+  --info: #74B9FF;
+  --pix: #32BCAD;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.05);
+  --shadow: 0 4px 20px rgba(255,107,53,0.15);
+  --radius: 16px;
+  --radius-sm: 12px;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; background:var(--bg); font-family:'Nunito',sans-serif; color:var(--text); overflow:hidden; }
+#app { height:100vh; display:flex; flex-direction:column; }
+
+/* SPLASH */
+#splash { position:fixed; inset:0; background:linear-gradient(135deg,#FF6B35,#FF8E53,#FFB347); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:9999; transition:opacity 0.5s; }
+#splash h1 { font-family:'Fredoka One'; font-size:3rem; color:#fff; text-shadow:0 4px 20px rgba(0,0,0,0.2); }
+.splash-ice { font-size:4rem; animation:bounce 1s infinite; }
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-20px)} }
+.loader { width:50px; height:50px; border:3px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin 0.8s linear infinite; margin-top:20px; }
+@keyframes spin { to{transform:rotate(360deg)} }
+
+/* HEADER */
+header { background:linear-gradient(135deg,var(--primary),var(--primary-light)); padding:12px 16px 8px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 12px rgba(255,107,53,0.3); flex-shrink:0; }
+.header-title { font-family:'Fredoka One'; font-size:1.5rem; color:#fff; display:flex; align-items:center; gap:6px; }
+.header-actions { display:flex; gap:8px; }
+.icon-btn { background:rgba(255,255,255,0.2); border:none; color:#fff; width:38px; height:38px; border-radius:50%; font-size:1.2rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+
+/* NAV */
+nav { background:#fff; display:flex; border-top:2px solid var(--border); flex-shrink:0; box-shadow:0 -2px 12px rgba(0,0,0,0.06); }
+.nav-btn { flex:1; padding:10px 4px 6px; border:none; background:none; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:0.62rem; font-family:'Nunito'; font-weight:700; color:var(--text-soft); transition:all 0.2s; position:relative; }
+.nav-btn.active { color:var(--primary); }
+.nav-btn .nav-icon { font-size:1.4rem; }
+.nav-btn.active::after { content:''; position:absolute; bottom:0; left:20%; right:20%; height:3px; background:var(--primary); border-radius:3px 3px 0 0; }
+
+/* PAGES */
+.page { display:none; flex:1; overflow-y:auto; padding:16px; }
+.page.active { display:block; }
+
+/* CARDS */
+.card { background:var(--card); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow-sm); margin-bottom:12px; border:1px solid var(--border); }
+.card-title { font-size:1rem; font-weight:800; margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+
+/* BUTTONS */
+.btn { padding:12px 20px; border-radius:var(--radius-sm); border:none; cursor:pointer; font-family:'Nunito'; font-weight:700; font-size:0.95rem; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s; }
+.btn:active { transform:scale(0.97); }
+.btn-primary { background:var(--primary); color:#fff; box-shadow:0 4px 12px rgba(255,107,53,0.35); }
+.btn-success { background:var(--success); color:#fff; }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-pix { background:var(--pix); color:#fff; }
+.btn-outline { background:transparent; border:2px solid var(--primary); color:var(--primary); }
+.btn-sm { padding:8px 14px; font-size:0.85rem; border-radius:10px; }
+.btn-block { width:100%; justify-content:center; }
+.btn-whatsapp { background:#25D366; color:#fff; }
+
+/* FORMS */
+.form-group { margin-bottom:12px; }
+label { font-size:0.82rem; font-weight:700; color:var(--text-soft); display:block; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px; }
+input, select, textarea { width:100%; padding:12px 14px; border:2px solid var(--border); border-radius:var(--radius-sm); font-family:'Nunito'; font-size:0.95rem; background:#fff; color:var(--text); transition:border 0.2s; outline:none; }
+input:focus, select:focus, textarea:focus { border-color:var(--primary); }
+
+/* BADGES */
+.badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:0.75rem; font-weight:700; }
+.badge-green { background:#E8FFF5; color:var(--success); }
+.badge-orange { background:#FFF3E0; color:var(--primary); }
+.badge-red { background:#FFE8E8; color:var(--danger); }
+.badge-pix { background:#E0F7F5; color:var(--pix); }
+
+/* FIADO ALERT */
+.fiado-alert { background:linear-gradient(135deg,#FFF9E6,#FFF3CD); border:2px solid var(--warning); border-radius:var(--radius-sm); padding:12px; margin-top:10px; display:flex; align-items:center; gap:10px; }
+.fiado-alert .fiado-value { font-weight:900; color:var(--danger); font-size:1.1rem; }
+.fiado-alert .fiado-label { font-size:0.85rem; color:var(--text-soft); }
+
+/* PRODUCT GRID */
+.product-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+.product-card { background:#fff; border-radius:var(--radius); padding:12px; border:2px solid var(--border); cursor:pointer; transition:all 0.2s; position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; }
+.product-card:hover, .product-card:active { border-color:var(--primary); transform:scale(0.98); box-shadow:var(--shadow); }
+.product-card .prod-img-placeholder { width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,#FFE0CC,#FFB347); display:flex; align-items:center; justify-content:center; font-size:2rem; margin-bottom:8px; }
+.product-card .prod-name { font-weight:800; font-size:0.9rem; line-height:1.2; }
+.product-card .prod-price { color:var(--primary); font-weight:900; font-size:1.1rem; margin-top:4px; }
+.qty-badge { position:absolute; top:8px; right:8px; background:var(--primary); color:#fff; font-size:0.72rem; font-weight:800; padding:3px 8px; border-radius:20px; }
+
+/* CART */
+.cart-item { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
+.cart-item-info { flex:1; }
+.cart-item-name { font-weight:700; font-size:0.95rem; }
+.cart-item-price { font-size:0.82rem; color:var(--text-soft); }
+.qty-controls { display:flex; align-items:center; gap:10px; }
+.qty-btn { width:32px; height:32px; border-radius:50%; border:2px solid var(--primary); background:none; color:var(--primary); font-size:1.2rem; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+
+/* PAYMENT METHODS */
+.pay-methods { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:12px; }
+.pay-btn { padding:12px 8px; border-radius:var(--radius-sm); border:2px solid var(--border); background:#fff; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:6px; font-family:'Nunito'; font-weight:700; font-size:0.85rem; transition:all 0.2s; }
+.pay-btn.selected { border-color:var(--primary); background:linear-gradient(135deg,#FFF3EE,#FFE8D6); }
+.pay-btn .pay-icon { font-size:1.6rem; }
+
+/* PIX QR CODE */
+.pix-area { background:linear-gradient(135deg,#E0F7F5,#B2DFDB); border-radius:var(--radius); padding:16px; text-align:center; margin-top:12px; }
+.pix-key { background:#fff; padding:10px; border-radius:10px; font-family:monospace; font-size:0.9rem; margin:10px 0; word-break:break-all; }
+#qrcode { display:flex; justify-content:center; margin:10px 0; min-height:200px; }
+
+/* SUMMARY */
+.summary-row { display:flex; justify-content:space-between; padding:8px 0; font-size:0.95rem; }
+.summary-row.total { font-weight:900; font-size:1.3rem; color:var(--primary); border-top:2px solid var(--border); margin-top:8px; padding-top:14px; }
+
+/* FIADO */
+.fiado-card { background:linear-gradient(135deg,#FFF9E6,#FFFDE8); border:2px solid var(--warning); border-radius:var(--radius); padding:14px; margin-bottom:12px; }
+.fiado-total { font-size:1.5rem; font-weight:900; color:var(--danger); }
+.fiado-item { display:flex; justify-content:space-between; font-size:0.85rem; padding:6px 0; border-bottom:1px dashed #FFE082; }
+
+/* HISTORY ITEM */
+.history-item { background:#fff; border-radius:var(--radius); padding:16px; margin-bottom:12px; border:1px solid var(--border); transition:all 0.2s; }
+.history-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px; }
+.history-date { font-size:0.85rem; color:var(--text-soft); }
+.history-cliente { font-weight:800; color:var(--primary); background:#FFF3EE; padding:4px 12px; border-radius:20px; font-size:0.85rem; }
+.history-products { background:#F8F9FA; border-radius:12px; padding:12px; margin:10px 0; }
+.history-product-item { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--border); font-size:0.85rem; }
+.history-product-item:last-child { border-bottom:none; }
+.history-footer { display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:10px; border-top:2px solid var(--border); }
+.history-total { font-weight:900; font-size:1.2rem; color:var(--primary); }
+.history-actions { display:flex; gap:8px; }
+
+/* MODAL */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:500; align-items:flex-end; backdrop-filter:blur(4px); }
+.modal-overlay.open { display:flex; }
+.modal-sheet { background:#fff; border-radius:28px 28px 0 0; padding:20px; width:100%; max-height:85vh; overflow-y:auto; animation:slideUp 0.3s ease; }
+@keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+.modal-handle { width:50px; height:5px; background:var(--border); border-radius:3px; margin:0 auto 16px; }
+.modal-title { font-size:1.2rem; font-weight:900; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+
+/* TOAST */
+#toast { position:fixed; bottom:80px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--text); color:#fff; padding:12px 24px; border-radius:30px; font-weight:700; font-size:0.9rem; z-index:9000; opacity:0; transition:all 0.3s; pointer-events:none; text-align:center; max-width:90vw; }
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+#toast.success { background:var(--success); }
+#toast.error { background:var(--danger); }
+
+.empty-state { text-align:center; padding:50px 20px; color:var(--text-soft); }
+.empty-state .empty-icon { font-size:3.5rem; margin-bottom:12px; }
+.floating-btn { position:fixed; bottom:80px; right:20px; width:56px; height:56px; border-radius:50%; background:var(--primary); color:#fff; border:none; font-size:1.8rem; cursor:pointer; box-shadow:0 6px 20px rgba(255,107,53,0.4); z-index:100; display:flex; align-items:center; justify-content:center; }
+
+input[type="file"] { display:none; }
+.photo-upload { width:100%; height:100px; border:2px dashed var(--primary); border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; gap:6px; color:var(--primary); font-weight:700; }
+.photo-preview { width:90px; height:90px; border-radius:50%; object-fit:cover; margin:0 auto 10px; border:3px solid var(--primary); }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="splash-ice">🍦</div>
+  <h1 id="splash-title">VendaFácil</h1>
+  <div class="loader"></div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="header-title" id="app-title">🍦 VendaFácil</div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="openBackupModal()" title="Backup">💾</button>
+      <button class="icon-btn" onclick="openPage('config')" title="Configurações">⚙️</button>
+    </div>
+  </header>
+
+  <div class="page active" id="page-home"></div>
+  <div class="page" id="page-venda"></div>
+  <div class="page" id="page-produtos"></div>
+  <div class="page" id="page-fiado"></div>
+  <div class="page" id="page-historico"></div>
+  <div class="page" id="page-config"></div>
+
+  <nav>
+    <button class="nav-btn active" onclick="openPage('home')" id="nav-home"><span class="nav-icon">🏠</span>Início</button>
+    <button class="nav-btn" onclick="openPage('venda')" id="nav-venda"><span class="nav-icon">🛒</span>Venda</button>
+    <button class="nav-btn" onclick="openPage('produtos')" id="nav-produtos"><span class="nav-icon">📦</span>Produtos</button>
+    <button class="nav-btn" onclick="openPage('fiado')" id="nav-fiado"><span class="nav-icon">📋</span>Fiado</button>
+    <button class="nav-btn" onclick="openPage('historico')" id="nav-historico"><span class="nav-icon">📊</span>Histórico</button>
+  </nav>
+</div>
+
+<!-- SCANNER MODAL -->
+<div id="scanner-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:1000;flex-direction:column;align-items:center;justify-content:center">
+  <div id="scanner-container" style="width:100%;max-width:400px;position:relative">
+    <video id="scanner-video" autoplay playsinline muted style="width:100%;border-radius:16px"></video>
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none">
+      <div style="width:250px;height:250px;border:3px solid #FFE66D;border-radius:16px;box-shadow:0 0 0 9999px rgba(0,0,0,0.7)"></div>
+    </div>
+  </div>
+  <p style="color:#fff;margin-top:12px">📷 Aponte para o código de barras</p>
+  <button class="scanner-close" onclick="closeScanner()" style="margin-top:20px;background:rgba(255,255,255,0.2);border:2px solid rgba(255,255,255,0.5);color:#fff;padding:12px 28px;border-radius:12px">✕ Fechar</button>
+</div>
+
+<!-- MODAL PRODUTO -->
+<div class="modal-overlay" id="modal-produto">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-produto-title">📦 Novo Produto</div>
+    <div id="form-produto">
+      <div style="text-align:center;margin-bottom:14px;">
+        <img id="prod-img-preview" class="photo-preview" src="" alt="" style="display:none">
+        <div class="photo-upload" onclick="document.getElementById('prod-foto-input').click()">
+          <span style="font-size:2rem">📷</span>
+          <span>Adicionar Foto</span>
+        </div>
+        <input type="file" id="prod-foto-input" accept="image/*" onchange="handleFotoUpload(this)">
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <div style="flex:1" class="form-group" style="margin-bottom:0">
+          <label>Código de Barras</label>
+          <input type="text" id="prod-codigo" placeholder="Escanear ou digitar...">
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="openScanner('produto')" style="height:46px">📷 Scan</button>
+      </div>
+      <div class="form-group">
+        <label>Nome do Produto *</label>
+        <input type="text" id="prod-nome" placeholder="Ex: Picolé de Morango">
+      </div>
+      <div class="form-group">
+        <label>Categoria</label>
+        <select id="prod-categoria">
+          <option value="">Selecionar...</option>
+          <option value="sorvete">🍦 Sorvete / Picolé</option>
+          <option value="salgado">🥐 Salgado</option>
+          <option value="doce">🍬 Doce / Bombom</option>
+          <option value="bebida">🥤 Bebida</option>
+          <option value="outro">📦 Outro</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="form-group">
+          <label>Preço (R$) *</label>
+          <input type="number" id="prod-preco" step="0.01" min="0">
+        </div>
+        <div class="form-group">
+          <label>Estoque</label>
+          <input type="number" id="prod-estoque" min="0" value="0">
+        </div>
+      </div>
+      <input type="hidden" id="prod-id-edit">
+      <input type="hidden" id="prod-foto-data">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+        <button class="btn btn-outline btn-block" onclick="closeModal('modal-produto')">Cancelar</button>
+        <button class="btn btn-primary btn-block" onclick="salvarProduto()">💾 Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CLIENTE -->
+<div class="modal-overlay" id="modal-cliente">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">👤 Cliente</div>
+    <div class="form-group">
+      <label>Nome *</label>
+      <input type="text" id="cli-nome" placeholder="Nome completo">
+    </div>
+    <div class="form-group">
+      <label>WhatsApp</label>
+      <input type="tel" id="cli-tel" placeholder="(11) 99999-9999">
+    </div>
+    <div class="form-group">
+      <label>Observação</label>
+      <input type="text" id="cli-obs" placeholder="Ex: Vizinho, cliente fiel...">
+    </div>
+    <input type="hidden" id="cli-id-edit">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+      <button class="btn btn-outline btn-block" onclick="closeModal('modal-cliente')">Cancelar</button>
+      <button class="btn btn-primary btn-block" onclick="salvarCliente()">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PAGAMENTO FIADO -->
+<div class="modal-overlay" id="modal-pagamento-fiado">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">💰 Pagar Fiado</div>
+    <div id="pagamento-fiado-info"></div>
+    <div class="form-group" style="margin-top:12px">
+      <label>Valor a Pagar (R$)</label>
+      <input type="number" id="valor-pagamento" step="0.01" min="0" oninput="calcRestanteFiado()">
+    </div>
+    <div id="restante-fiado" style="margin:10px 0;padding:10px;background:#E8FFF5;border-radius:10px;text-align:center;font-weight:700"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button class="btn btn-outline btn-block" onclick="closeModal('modal-pagamento-fiado')">Cancelar</button>
+      <button class="btn btn-success btn-block" onclick="confirmarPagamentoFiado()">✅ Confirmar Pagamento</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ENVIAR PRODUTO WHATSAPP -->
+<div class="modal-overlay" id="modal-enviar-produto">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">💬 Enviar Produto</div>
+    <div id="produto-enviar-info"></div>
+    <div class="form-group" style="margin-top:12px">
+      <label>Número WhatsApp</label>
+      <input type="tel" id="whatsapp-numero" placeholder="(11) 99999-9999">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button class="btn btn-outline btn-block" onclick="closeModal('modal-enviar-produto')">Cancelar</button>
+      <button class="btn btn-whatsapp btn-block" onclick="enviarProdutoWhatsapp()">💬 Enviar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VENDA FINALIZADA -->
+<div class="modal-overlay" id="modal-sucesso">
+  <div class="modal-sheet" style="text-align:center">
+    <div class="modal-handle"></div>
+    <div style="font-size:4rem;margin-bottom:8px">✅</div>
+    <div style="font-size:1.4rem;font-weight:900;margin-bottom:6px">Venda Registrada!</div>
+    <div id="sucesso-info" style="margin-bottom:16px"></div>
+    <button class="btn btn-outline btn-block" onclick="closeModal('modal-sucesso');resetVenda()">🔄 Nova Venda</button>
+  </div>
+</div>
+
+<!-- MODAL BACKUP -->
+<div class="modal-overlay" id="modal-backup">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">💾 Backup & Dados</div>
+    <button class="btn btn-success btn-block" onclick="fazerBackup()" style="margin-bottom:10px">📥 Fazer Backup</button>
+    <button class="btn btn-outline btn-block" onclick="document.getElementById('restore-input').click()" style="margin-bottom:10px">📤 Carregar Backup</button>
+    <input type="file" id="restore-input" accept=".json" onchange="restaurarBackup(this)">
+    <div class="divider"></div>
+    <button class="btn btn-danger btn-block" onclick="confirmarLimparDados()">🗑️ Limpar Dados</button>
+    <button class="btn btn-outline btn-block" onclick="closeModal('modal-backup')" style="margin-top:8px">Fechar</button>
+  </div>
+</div>
+
+<!-- MODAL ENVIAR VENDA WHATSAPP -->
+<div class="modal-overlay" id="modal-enviar-venda">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">💬 Enviar Comprovante</div>
+    <div id="venda-enviar-info"></div>
+    <div class="form-group" style="margin-top:12px">
+      <label>Número WhatsApp</label>
+      <input type="tel" id="venda-whatsapp-numero" placeholder="(11) 99999-9999">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button class="btn btn-outline btn-block" onclick="closeModal('modal-enviar-venda')">Cancelar</button>
+      <button class="btn btn-whatsapp btn-block" onclick="enviarVendaWhatsapp()">💬 Enviar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ============================================================
+// DATABASE
+// ============================================================
+let db;
+const DB_NAME = 'VendaFacilDB';
+const DB_VERSION = 4;
+
+function initDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('produtos')) {
+        d.createObjectStore('produtos', { keyPath: 'id', autoIncrement: true });
+      }
+      if (!d.objectStoreNames.contains('vendas')) {
+        d.createObjectStore('vendas', { keyPath: 'id', autoIncrement: true });
+      }
+      if (!d.objectStoreNames.contains('clientes')) {
+        d.createObjectStore('clientes', { keyPath: 'id', autoIncrement: true });
+      }
+      if (!d.objectStoreNames.contains('fiado')) {
+        d.createObjectStore('fiado', { keyPath: 'id', autoIncrement: true });
+      }
+      if (!d.objectStoreNames.contains('config')) {
+        d.createObjectStore('config', { keyPath: 'key' });
+      }
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbGetAll(store) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([store], 'readonly');
+    const req = tx.objectStore(store).getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbAdd(store, data) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([store], 'readwrite');
+    const req = tx.objectStore(store).add(data);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbPut(store, data) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([store], 'readwrite');
+    const req = tx.objectStore(store).put(data);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbDelete(store, id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([store], 'readwrite');
+    const req = tx.objectStore(store).delete(id);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbGet(store, id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([store], 'readonly');
+    const req = tx.objectStore(store).get(id);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// ============================================================
+// STATE
+// ============================================================
+let cart = [];
+let paymentMethod = 'dinheiro';
+let currentPage = 'home';
+let scannerContext = null;
+let scanStream = null;
+let codeReader = null;
+let currentFiadoCliente = null;
+let currentProductToSend = null;
+let currentVendaToSend = null;
+
+// ============================================================
+// CONFIGURAÇÕES
+// ============================================================
+let config = {
+  nomeApp: 'VendaFácil',
+  chavePix: '',
+  telefoneWhatsapp: ''
+};
+
+async function loadConfig() {
+  const savedConfig = await dbGet('config', 'appConfig');
+  if (savedConfig) {
+    config = savedConfig;
+    document.getElementById('app-title').innerHTML = config.nomeApp.includes('🍦') ? config.nomeApp : `🍦 ${config.nomeApp}`;
+    document.getElementById('splash-title').textContent = config.nomeApp.replace(/[🍦]/g, '').trim();
+  }
+}
+
+async function saveConfig() {
+  await dbPut('config', { key: 'appConfig', ...config });
+  showToast('Configurações salvas!', 'success');
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function openPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const pageEl = document.getElementById('page-' + page);
+  if (pageEl) pageEl.classList.add('active');
+  const nb = document.getElementById('nav-' + page);
+  if (nb) nb.classList.add('active');
+  currentPage = page;
+  
+  document.querySelectorAll('.floating-btn').forEach(fb => fb.remove());
+  
+  if (page === 'home') renderHome();
+  else if (page === 'venda') renderVenda();
+  else if (page === 'produtos') renderProdutos();
+  else if (page === 'fiado') renderFiado();
+  else if (page === 'historico') renderHistorico();
+  else if (page === 'config') renderConfig();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ============================================================
+// HOME
+// ============================================================
+async function renderHome() {
+  const vendas = await dbGetAll('vendas');
+  const hoje = new Date().toDateString();
+  const vendasHoje = vendas.filter(v => new Date(v.data).toDateString() === hoje);
+  const totalHoje = vendasHoje.reduce((a, v) => a + (v.total || 0), 0);
+  const fiados = await dbGetAll('fiado');
+  const fiadosPendentes = fiados.filter(f => !f.pago && (f.valorRestante || f.valorTotal) > 0);
+  const totalFiado = fiadosPendentes.reduce((a, f) => a + (f.valorRestante || f.valorTotal), 0);
+  const produtos = await dbGetAll('produtos');
+  const estoqueBaixo = produtos.filter(p => p.estoque != null && p.estoque <= 3).length;
+
+  const page = document.getElementById('page-home');
+  page.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px">
+      <div style="background:linear-gradient(135deg,var(--primary),var(--primary-light));border-radius:16px;padding:16px;color:#fff">
+        <div style="font-size:1.6rem;font-weight:900">R$ ${totalHoje.toFixed(2)}</div>
+        <div style="font-size:0.8rem;opacity:0.9">💰 Vendas Hoje</div>
+      </div>
+      <div style="background:linear-gradient(135deg,var(--success),#00CEC9);border-radius:16px;padding:16px;color:#fff">
+        <div style="font-size:1.6rem;font-weight:900">${vendasHoje.length}</div>
+        <div style="font-size:0.8rem;opacity:0.9">🛒 Qtd. Vendas</div>
+      </div>
+      <div style="background:linear-gradient(135deg,#0984E3,var(--info));border-radius:16px;padding:16px;color:#fff">
+        <div style="font-size:1.6rem;font-weight:900">R$ ${totalFiado.toFixed(2)}</div>
+        <div style="font-size:0.8rem;opacity:0.9">📋 Total Fiado</div>
+      </div>
+      <div style="background:linear-gradient(135deg,#E17055,var(--warning));border-radius:16px;padding:16px;color:#fff">
+        <div style="font-size:1.6rem;font-weight:900">${estoqueBaixo}</div>
+        <div style="font-size:0.8rem;opacity:0.9">⚠️ Estoque Baixo</div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="openPage('venda')" style="margin-bottom:10px">🛒 Nova Venda</button>
+  `;
+}
+
+// ============================================================
+// FUNÇÃO PARA VERIFICAR FIADO DO CLIENTE
+// ============================================================
+async function verificarFiadoCliente(clienteId) {
+  if (!clienteId) return null;
+  const fiados = await dbGetAll('fiado');
+  const fiadosCliente = fiados.filter(f => f.clienteId === clienteId && !f.pago && (f.valorRestante || f.valorTotal) > 0);
+  const totalDebito = fiadosCliente.reduce((a, f) => a + (f.valorRestante || f.valorTotal), 0);
+  if (totalDebito > 0) {
+    return { total: totalDebito, qtd: fiadosCliente.length };
+  }
+  return null;
+}
+
+// ============================================================
+// FUNÇÃO CORRIGIDA PARA GERAR QR CODE PIX
+// ============================================================
+function gerarQRCodePix(valor) {
+  const qrcodeDiv = document.getElementById('qrcode');
+  if (!qrcodeDiv) return;
+  qrcodeDiv.innerHTML = '';
+  
+  if (!config.chavePix) {
+    qrcodeDiv.innerHTML = '<p style="color:var(--danger);">⚠️ Configure a chave Pix nas configurações!</p>';
+    return;
+  }
+  
+  if (valor <= 0) {
+    qrcodeDiv.innerHTML = '<p style="color:var(--warning);">⚠️ Valor da venda é zero</p>';
+    return;
+  }
+  
+  try {
+    // Limpar a chave Pix (remover espaços e caracteres especiais)
+    let chaveLimpa = config.chavePix.replace(/\s/g, '').replace(/[^\w\@\.\-]/g, '');
+    
+    // Formatar valor para string com 2 casas decimais
+    let valorFormatado = valor.toFixed(2).replace('.', '');
+    
+    // Construir payload Pix (formato BR Code)
+    // Versão do payload
+    let payload = "000201";
+    // Tipo de conta (01 - CPF/CNPJ/Telefone/Email)
+    let tipoChave = "01";
+    
+    // Identificar tipo da chave
+    if (chaveLimpa.match(/^[0-9]{11}$/)) tipoChave = "01"; // CPF
+    else if (chaveLimpa.match(/^[0-9]{14}$/)) tipoChave = "02"; // CNPJ
+    else if (chaveLimpa.match(/^[0-9]{10,11}$/)) tipoChave = "03"; // Telefone
+    else if (chaveLimpa.match(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)) tipoChave = "04"; // Email
+    else tipoChave = "01"; // Default como CPF
+    
+    // Tamanho da chave
+    let tamanhoChave = String(chaveLimpa.length).padStart(2, '0');
+    
+    // Montar GUI (Global Unique Identifier)
+    let gui = "0014BR.GOV.BCB.PIX";
+    
+    // Montar o payload completo
+    let pixData = payload;
+    pixData += gui;
+    pixData += tipoChave + tamanhoChave + chaveLimpa;
+    pixData += "52040000";
+    pixData += "5303986";
+    pixData += "5404" + valorFormatado;
+    pixData += "5802BR";
+    
+    // Nome do recebedor (máximo 25 caracteres)
+    let nomeRecebedor = (config.nomeApp || "VendaFacil").substring(0, 25);
+    let tamanhoNome = String(nomeRecebedor.length).padStart(2, '0');
+    pixData += "5902" + tamanhoNome + nomeRecebedor;
+    
+    // Cidade (máximo 15 caracteres)
+    let cidade = "BRASILIA";
+    let tamanhoCidade = String(cidade.length).padStart(2, '0');
+    pixData += "6002" + tamanhoCidade + cidade;
+    
+    // Adicionar campo adicional (CRC16)
+    pixData += "62070503***";
+    
+    // Calcular CRC16
+    function crc16(str) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          if (crc & 0x8000) crc = (crc << 1) ^ 0x1021;
+          else crc <<= 1;
+        }
+      }
+      return crc & 0xFFFF;
+    }
+    
+    let crc = crc16(pixData);
+    let crcHex = crc.toString(16).toUpperCase().padStart(4, '0');
+    
+    pixData = pixData + "6304" + crcHex;
+    
+    // Gerar QR Code
+    new QRCode(qrcodeDiv, {
+      text: pixData,
+      width: 200,
+      height: 200,
+      colorDark: "#000000",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+    
+  } catch(e) {
+    console.error('Erro ao gerar QR Code:', e);
+    qrcodeDiv.innerHTML = '<p style="color:var(--danger);">❌ Erro ao gerar QR Code<br><small>Tente novamente ou use a chave Pix manualmente</small></p>';
+  }
+}
+
+function copiarChavePix() {
+  if (config.chavePix) {
+    navigator.clipboard.writeText(config.chavePix);
+    showToast('Chave Pix copiada!', 'success');
+  } else {
+    showToast('Nenhuma chave Pix configurada!', 'error');
+  }
+}
+
+// ============================================================
+// VENDA PAGE
+// ============================================================
+async function renderVenda() {
+  const page = document.getElementById('page-venda');
+  const produtos = await dbGetAll('produtos');
+  const clientes = await dbGetAll('clientes');
+
+  page.innerHTML = `
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <button class="tab-btn active" onclick="switchVendaTab('produtos')" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F5F5F5;font-weight:700">🛒 Produtos</button>
+      <button class="tab-btn" onclick="switchVendaTab('carrinho')" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F5F5F5;font-weight:700">🧾 Carrinho ${cart.length > 0 ? `(${cart.reduce((a,i)=>a+i.qty,0)})` : ''}</button>
+    </div>
+    <div id="venda-tab-produtos">
+      <div style="position:relative;margin-bottom:14px">
+        <input type="text" id="venda-search" placeholder="Buscar produto..." oninput="filterVendaProdutos(this.value)" style="padding-left:40px;width:100%;padding:12px 14px">
+        <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%)">🔍</span>
+        <button class="btn btn-outline btn-sm" onclick="openScanner('venda')" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);height:34px">📷</button>
+      </div>
+      <div class="product-grid" id="venda-produtos-grid"></div>
+    </div>
+    <div id="venda-tab-carrinho" style="display:none">
+      <div id="cart-items-list"></div>
+      ${cart.length > 0 ? `
+      <div class="card">
+        <div class="card-title">👤 Cliente (Opcional)</div>
+        <select id="venda-cliente-select" onchange="onClienteSelecionado(this.value)">
+          <option value="">Nenhum / Avulso</option>
+          ${clientes.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('')}
+        </select>
+        <div id="fiado-alert-area"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">💳 Forma de Pagamento</div>
+        <div class="pay-methods">
+          <div class="pay-btn ${paymentMethod==='dinheiro'?'selected':''}" onclick="selectPay('dinheiro')"><span class="pay-icon">💵</span>Dinheiro</div>
+          <div class="pay-btn ${paymentMethod==='pix'?'selected':''}" onclick="selectPay('pix')"><span class="pay-icon">💚</span>Pix</div>
+          <div class="pay-btn ${paymentMethod==='fiado'?'selected':''}" onclick="selectPay('fiado')"><span class="pay-icon">📋</span>Fiado</div>
+        </div>
+        ${paymentMethod==='dinheiro' ? `
+        <div class="form-group"><label>Valor Recebido (R$)</label><input type="number" id="valor-recebido" step="0.01" min="0" oninput="calcTroco()" value="${getCartTotal()}"></div>
+        <div id="troco-area"></div>
+        ` : ''}
+        ${paymentMethod==='pix' ? `
+        <div class="pix-area">
+          <div style="font-weight:700;margin-bottom:8px">💚 Pagamento via Pix</div>
+          ${config.chavePix ? `
+          <div class="pix-key">Chave Pix: ${config.chavePix}</div>
+          <div id="qrcode"></div>
+          <button class="btn btn-outline btn-sm" onclick="copiarChavePix()" style="margin-top:10px">📋 Copiar Chave</button>
+          ` : `
+          <div style="color:var(--danger);padding:10px;background:#fff;border-radius:10px">
+            ⚠️ Nenhuma chave Pix configurada!
+            <br><small>Configure na página de Configurações</small>
+          </div>
+          `}
+        </div>
+        ` : ''}
+        ${paymentMethod==='fiado' ? `
+        <div class="card" style="background:#FFF9E6;border-color:var(--warning);margin-top:8px">
+          <p style="font-size:0.85rem;font-weight:700">⚠️ Selecione o cliente para registrar o fiado!</p>
+        </div>
+        ` : ''}
+      </div>
+      <div class="card">
+        <div class="summary-row"><span>Subtotal</span><span>R$ ${getCartTotal().toFixed(2)}</span></div>
+        <div class="summary-row total"><span>Total</span><span>R$ ${getCartTotal().toFixed(2)}</span></div>
+      </div>
+      <button class="btn btn-success btn-block" onclick="finalizarVenda()">✅ Finalizar Venda</button>
+      <button class="btn btn-outline btn-block" onclick="cart=[];renderVenda()" style="margin-top:8px">🗑️ Limpar Carrinho</button>
+      ` : `<div class="empty-state"><div class="empty-icon">🛒</div><p>Carrinho vazio</p></div>`}
+    </div>
+  `;
+  renderVendaProdutos(produtos);
+  
+  // Gerar QR Code se Pix estiver selecionado
+  if (paymentMethod === 'pix' && config.chavePix && cart.length > 0) {
+    setTimeout(() => gerarQRCodePix(getCartTotal()), 100);
+  }
+}
+
+function switchVendaTab(tab) {
+  const produtosTab = document.getElementById('venda-tab-produtos');
+  const carrinhoTab = document.getElementById('venda-tab-carrinho');
+  if (produtosTab) produtosTab.style.display = tab === 'produtos' ? 'block' : 'none';
+  if (carrinhoTab) carrinhoTab.style.display = tab === 'carrinho' ? 'block' : 'none';
+  if (tab === 'carrinho') {
+    renderCartItems();
+    if (paymentMethod === 'pix' && config.chavePix && cart.length > 0) {
+      setTimeout(() => gerarQRCodePix(getCartTotal()), 100);
+    }
+  }
+}
+
+async function onClienteSelecionado(clienteId) {
+  const fiadoAlertArea = document.getElementById('fiado-alert-area');
+  if (!fiadoAlertArea) return;
+  
+  if (!clienteId) {
+    fiadoAlertArea.innerHTML = '';
+    return;
+  }
+  
+  const fiadoInfo = await verificarFiadoCliente(parseInt(clienteId));
+  if (fiadoInfo) {
+    fiadoAlertArea.innerHTML = `
+      <div class="fiado-alert">
+        <span style="font-size:1.5rem">⚠️</span>
+        <div style="flex:1">
+          <div class="fiado-label">Este cliente possui débito pendente!</div>
+          <div class="fiado-value">R$ ${fiadoInfo.total.toFixed(2)} (${fiadoInfo.qtd} compra(s))</div>
+        </div>
+        <button class="btn btn-warning btn-sm" onclick="irParaFiadoDoCliente(${clienteId})" style="background:var(--warning);color:var(--text);padding:6px 12px">Ver débitos</button>
+      </div>
+    `;
+  } else {
+    fiadoAlertArea.innerHTML = `
+      <div class="fiado-alert" style="background:#E8FFF5;border-color:var(--success)">
+        <span style="font-size:1.5rem">✅</span>
+        <div style="flex:1">
+          <div class="fiado-label">Cliente em dia!</div>
+          <div class="fiado-value" style="color:var(--success)">Sem débitos pendentes</div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function irParaFiadoDoCliente(clienteId) {
+  currentFiadoCliente = clienteId;
+  openPage('fiado');
+  setTimeout(() => {
+    const fiadoCards = document.querySelectorAll('.fiado-card');
+    for (let card of fiadoCards) {
+      if (card.innerHTML.includes(`onclick="abrirPagamentoFiado(${clienteId})"`) || 
+          card.innerHTML.includes(`onclick="cobrarFiadoCliente(${clienteId})"`)) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.style.border = '3px solid var(--primary)';
+        setTimeout(() => { card.style.border = ''; }, 3000);
+        break;
+      }
+    }
+  }, 500);
+}
+
+async function renderVendaProdutos(produtos) {
+  const grid = document.getElementById('venda-produtos-grid');
+  if (!grid) return;
+  if (produtos.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:span 2"><p>Nenhum produto</p><button class="btn btn-primary btn-sm" onclick="openPage('produtos')">Adicionar</button></div>`;
+    return;
+  }
+  grid.innerHTML = produtos.map(p => {
+    const cartItem = cart.find(c => c.id === p.id);
+    const qty = cartItem ? cartItem.qty : 0;
+    return `
+    <div class="product-card" onclick="addToCart(${p.id})">
+      ${qty > 0 ? `<div class="qty-badge">${qty}</div>` : ''}
+      <div class="prod-img-placeholder">${getCatEmoji(p.categoria)}</div>
+      <div class="prod-name">${p.nome}</div>
+      <div class="prod-price">R$ ${p.preco.toFixed(2)}</div>
+      <div style="display:flex;gap:4px;justify-content:center;margin-top:6px">
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();enviarProdutoWhatsappDireto(${p.id})" style="padding:4px 8px;font-size:0.7rem">💬 Enviar</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function filterVendaProdutos(q) {
+  const produtos = await dbGetAll('produtos');
+  const filtered = q ? produtos.filter(p => p.nome.toLowerCase().includes(q.toLowerCase())) : produtos;
+  renderVendaProdutos(filtered);
+}
+
+function renderCartItems() {
+  const list = document.getElementById('cart-items-list');
+  if (!list) return;
+  if (cart.length === 0) { list.innerHTML = ''; return; }
+  list.innerHTML = `<div class="card">${cart.map((item, idx) => `
+    <div class="cart-item">
+      <div class="cart-item-info">
+        <div class="cart-item-name">${item.nome}</div>
+        <div class="cart-item-price">R$ ${item.preco.toFixed(2)} un.</div>
+      </div>
+      <div class="qty-controls">
+        <button class="qty-btn" onclick="changeQty(${idx},-1)">−</button>
+        <span class="qty-val">${item.qty}</span>
+        <button class="qty-btn" onclick="changeQty(${idx},1)">+</button>
+      </div>
+      <div style="font-weight:800;min-width:70px;text-align:right">R$ ${(item.preco * item.qty).toFixed(2)}</div>
+    </div>
+  `).join('')}</div>`;
+}
+
+async function addToCart(prodId) {
+  const prod = await dbGet('produtos', prodId);
+  if (!prod) return;
+  const existing = cart.find(c => c.id === prodId);
+  if (existing) existing.qty++;
+  else cart.push({ id: prodId, nome: prod.nome, preco: prod.preco, qty: 1 });
+  renderVenda();
+  showToast(`${prod.nome} adicionado!`, 'success');
+}
+
+function changeQty(idx, delta) {
+  cart[idx].qty += delta;
+  if (cart[idx].qty <= 0) cart.splice(idx, 1);
+  renderVenda();
+}
+
+function getCartTotal() {
+  return cart.reduce((a, i) => a + i.preco * i.qty, 0);
+}
+
+function selectPay(method) {
+  paymentMethod = method;
+  renderVenda();
+}
+
+function calcTroco() {
+  const recebido = parseFloat(document.getElementById('valor-recebido')?.value) || 0;
+  const total = getCartTotal();
+  const troco = recebido - total;
+  const area = document.getElementById('troco-area');
+  if (area) {
+    area.innerHTML = recebido >= total ? `<div style="background:#E8FFF5;border-radius:12px;padding:12px;text-align:center;margin-top:12px"><div style="font-weight:700">TROCO</div><div style="font-size:1.5rem;font-weight:900;color:var(--success)">R$ ${troco.toFixed(2)}</div></div>` : '';
+  }
+}
+
+async function finalizarVenda() {
+  if (cart.length === 0) { showToast('Carrinho vazio!', 'error'); return; }
+  const clienteId = document.getElementById('venda-cliente-select')?.value || null;
+  const total = getCartTotal();
+  
+  if (paymentMethod === 'dinheiro') {
+    const recebido = parseFloat(document.getElementById('valor-recebido')?.value) || 0;
+    if (recebido < total) { showToast('Valor insuficiente!', 'error'); return; }
+  }
+  if (paymentMethod === 'fiado' && !clienteId) { showToast('Selecione um cliente!', 'error'); return; }
+
+  for (const item of cart) {
+    const prod = await dbGet('produtos', item.id);
+    if (prod && prod.estoque != null && prod.estoque < item.qty) {
+      showToast(`Estoque insuficiente para ${prod.nome}`, 'error');
+      return;
+    }
+  }
+
+  const venda = {
+    data: new Date().toISOString(),
+    itens: cart.map(i => ({ ...i })),
+    total,
+    pagamento: paymentMethod,
+    clienteId: clienteId ? parseInt(clienteId) : null,
+  };
+
+  for (const item of cart) {
+    const prod = await dbGet('produtos', item.id);
+    if (prod && prod.estoque != null) {
+      prod.estoque -= item.qty;
+      await dbPut('produtos', prod);
+    }
+  }
+
+  await dbAdd('vendas', venda);
+
+  if (paymentMethod === 'fiado' && clienteId) {
+    const cliente = await dbGet('clientes', parseInt(clienteId));
+    await dbAdd('fiado', {
+      clienteId: parseInt(clienteId),
+      clienteNome: cliente?.nome || 'Desconhecido',
+      data: new Date().toISOString(),
+      valorTotal: total,
+      valorRestante: total,
+      itens: cart.map(i => ({ nome: i.nome, qty: i.qty, preco: i.preco })),
+      pago: false,
+      pagamentos: []
+    });
+  }
+
+  document.getElementById('sucesso-info').innerHTML = `<div style="font-size:1.1rem;font-weight:800">R$ ${total.toFixed(2)}</div><div>Pagamento: ${paymentMethod === 'dinheiro' ? 'Dinheiro' : paymentMethod === 'pix' ? 'Pix' : 'Fiado'}</div>`;
+  openModal('modal-sucesso');
+  resetVenda();
+}
+
+function resetVenda() {
+  cart = [];
+  paymentMethod = 'dinheiro';
+  renderVenda();
+}
+
+// ============================================================
+// PRODUTOS PAGE
+// ============================================================
+async function renderProdutos() {
+  const produtos = await dbGetAll('produtos');
+  const page = document.getElementById('page-produtos');
+  page.innerHTML = `
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <input type="text" id="prod-search" placeholder="Buscar produto..." oninput="filterProdutos(this.value)" style="flex:1;padding:12px 14px">
+      <button class="btn btn-primary" onclick="abrirModalProduto()" style="padding:12px 20px">+ Novo</button>
+    </div>
+    <div id="produtos-list"></div>
+  `;
+  renderProdutosList(produtos);
+}
+
+function renderProdutosList(produtos) {
+  const list = document.getElementById('produtos-list');
+  if (!list) return;
+  if (produtos.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div><p>Nenhum produto</p></div>`;
+    return;
+  }
+  list.innerHTML = produtos.map(p => `
+    <div class="card" style="margin-bottom:10px">
+      <div style="display:flex;gap:12px;align-items:center">
+        <div style="width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#FFE0CC,#FFB347);display:flex;align-items:center;justify-content:center;font-size:1.5rem">${getCatEmoji(p.categoria)}</div>
+        <div style="flex:1">
+          <div style="font-weight:800">${p.nome}</div>
+          <div style="color:var(--primary);font-weight:900">R$ ${p.preco.toFixed(2)}</div>
+          <div style="font-size:0.75rem;color:var(--text-soft)">Estoque: ${p.estoque || 0}</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="enviarProdutoWhatsappDireto(${p.id})">💬</button>
+          <button class="btn btn-outline btn-sm" onclick="editarProduto(${p.id})">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="deletarProduto(${p.id})">🗑️</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function filterProdutos(q) {
+  const produtos = await dbGetAll('produtos');
+  const filtered = q ? produtos.filter(p => p.nome.toLowerCase().includes(q.toLowerCase())) : produtos;
+  renderProdutosList(filtered);
+}
+
+function abrirModalProduto(prod) {
+  document.getElementById('prod-id-edit').value = '';
+  document.getElementById('prod-codigo').value = '';
+  document.getElementById('prod-nome').value = '';
+  document.getElementById('prod-categoria').value = '';
+  document.getElementById('prod-preco').value = '';
+  document.getElementById('prod-estoque').value = '';
+  document.getElementById('prod-foto-data').value = '';
+  document.getElementById('prod-img-preview').style.display = 'none';
+  if (prod) {
+    document.getElementById('prod-id-edit').value = prod.id;
+    document.getElementById('prod-codigo').value = prod.codigo || '';
+    document.getElementById('prod-nome').value = prod.nome;
+    document.getElementById('prod-categoria').value = prod.categoria || '';
+    document.getElementById('prod-preco').value = prod.preco;
+    document.getElementById('prod-estoque').value = prod.estoque || 0;
+    if (prod.foto) {
+      document.getElementById('prod-foto-data').value = prod.foto;
+      document.getElementById('prod-img-preview').src = prod.foto;
+      document.getElementById('prod-img-preview').style.display = 'block';
+    }
+  }
+  openModal('modal-produto');
+}
+
+async function editarProduto(id) {
+  const prod = await dbGet('produtos', id);
+  abrirModalProduto(prod);
+}
+
+async function deletarProduto(id) {
+  if (!confirm('Excluir este produto?')) return;
+  await dbDelete('produtos', id);
+  showToast('Produto excluído!', 'success');
+  renderProdutos();
+}
+
+function handleFotoUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById('prod-foto-data').value = e.target.result;
+    document.getElementById('prod-img-preview').src = e.target.result;
+    document.getElementById('prod-img-preview').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function salvarProduto() {
+  const nome = document.getElementById('prod-nome').value.trim();
+  const preco = parseFloat(document.getElementById('prod-preco').value);
+  if (!nome || !preco) { showToast('Nome e preço são obrigatórios!', 'error'); return; }
+  
+  const prod = {
+    nome,
+    preco,
+    codigo: document.getElementById('prod-codigo').value,
+    categoria: document.getElementById('prod-categoria').value,
+    estoque: parseInt(document.getElementById('prod-estoque').value) || 0,
+    foto: document.getElementById('prod-foto-data').value || null
+  };
+  
+  const editId = document.getElementById('prod-id-edit').value;
+  if (editId) {
+    prod.id = parseInt(editId);
+    await dbPut('produtos', prod);
+    showToast('Produto atualizado!', 'success');
+  } else {
+    await dbAdd('produtos', prod);
+    showToast('Produto adicionado!', 'success');
+  }
+  closeModal('modal-produto');
+  renderProdutos();
+}
+
+// ============================================================
+// ENVIAR PRODUTO WHATSAPP (SEM CHAVE PIX)
+// ============================================================
+async function enviarProdutoWhatsappDireto(prodId) {
+  const prod = await dbGet('produtos', prodId);
+  if (!prod) return;
+  currentProductToSend = prod;
+  document.getElementById('produto-enviar-info').innerHTML = `
+    <div class="card" style="background:#E8FFF5">
+      <div style="font-weight:800;font-size:1rem">${prod.nome}</div>
+      <div style="color:var(--primary);font-size:1.3rem;font-weight:900">R$ ${prod.preco.toFixed(2)}</div>
+      ${prod.estoque > 0 ? `<div>✅ Em estoque: ${prod.estoque} un.</div>` : '<div>❌ Produto esgotado</div>'}
+    </div>
+  `;
+  openModal('modal-enviar-produto');
+}
+
+function enviarProdutoWhatsapp() {
+  if (!currentProductToSend) return;
+  const numero = document.getElementById('whatsapp-numero').value.replace(/\D/g, '');
+  const msg = `🍦 *${currentProductToSend.nome}*\n💰 Preço: R$ ${currentProductToSend.preco.toFixed(2)}\n${currentProductToSend.estoque > 0 ? `✅ Disponível em estoque` : '❌ Produto esgotado'}\n\n_Faça seu pedido!_ 😊`;
+  const tel = numero ? `55${numero}` : '';
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank');
+  closeModal('modal-enviar-produto');
+  document.getElementById('whatsapp-numero').value = '';
+}
+
+// ============================================================
+// ENVIAR VENDA WHATSAPP (COMPROVANTE COMPLETO)
+// ============================================================
+async function enviarVendaWhatsappCompleta(vendaId) {
+  const venda = await dbGet('vendas', vendaId);
+  if (!venda) return;
+  currentVendaToSend = venda;
+  
+  const cliente = venda.clienteId ? await dbGet('clientes', venda.clienteId) : null;
+  const clienteNome = cliente?.nome || 'Cliente não identificado';
+  const clienteTel = cliente?.telefone || '';
+  
+  let msg = `🧾 *COMPROVANTE DE VENDA*\n\n`;
+  msg += `📅 Data: ${new Date(venda.data).toLocaleString('pt-BR')}\n`;
+  msg += `👤 Cliente: ${clienteNome}\n`;
+  msg += `💳 Pagamento: ${venda.pagamento === 'dinheiro' ? 'Dinheiro' : venda.pagamento === 'pix' ? 'Pix' : 'Fiado'}\n\n`;
+  msg += `*PRODUTOS:*\n`;
+  venda.itens.forEach(item => {
+    msg += `• ${item.nome} x${item.qty} = R$ ${(item.preco * item.qty).toFixed(2)}\n`;
+  });
+  msg += `\n💰 *TOTAL: R$ ${venda.total.toFixed(2)}*\n`;
+  msg += `\n_Obrigado pela preferência!_ 😊\n${config.nomeApp}`;
+  
+  document.getElementById('venda-enviar-info').innerHTML = `
+    <div class="card" style="background:#E8FFF5">
+      <div style="font-weight:800">Cliente: ${clienteNome}</div>
+      <div style="font-size:0.85rem;margin-top:5px">Total: R$ ${venda.total.toFixed(2)}</div>
+      <div style="font-size:0.85rem">Produtos: ${venda.itens.map(i=>i.nome).join(', ')}</div>
+    </div>
+  `;
+  document.getElementById('venda-whatsapp-numero').value = clienteTel;
+  openModal('modal-enviar-venda');
+}
+
+function enviarVendaWhatsapp() {
+  if (!currentVendaToSend) return;
+  const numero = document.getElementById('venda-whatsapp-numero').value.replace(/\D/g, '');
+  
+  let msg = `🧾 *COMPROVANTE DE VENDA*\n\n`;
+  msg += `📅 Data: ${new Date(currentVendaToSend.data).toLocaleString('pt-BR')}\n`;
+  msg += `💳 Pagamento: ${currentVendaToSend.pagamento === 'dinheiro' ? 'Dinheiro' : currentVendaToSend.pagamento === 'pix' ? 'Pix' : 'Fiado'}\n\n`;
+  msg += `*PRODUTOS:*\n`;
+  currentVendaToSend.itens.forEach(item => {
+    msg += `• ${item.nome} x${item.qty} = R$ ${(item.preco * item.qty).toFixed(2)}\n`;
+  });
+  msg += `\n💰 *TOTAL: R$ ${currentVendaToSend.total.toFixed(2)}*\n`;
+  msg += `\n_Obrigado pela preferência!_ 😊\n${config.nomeApp}`;
+  
+  const tel = numero ? `55${numero}` : '';
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank');
+  closeModal('modal-enviar-venda');
+  document.getElementById('venda-whatsapp-numero').value = '';
+}
+
+// ============================================================
+// FIADO PAGE (resumida para caber)
+// ============================================================
+async function renderFiado() {
+  const fiados = await dbGetAll('fiado');
+  const clientes = await dbGetAll('clientes');
+  const page = document.getElementById('page-fiado');
+  
+  const pendentes = fiados.filter(f => !f.pago && (f.valorRestante || f.valorTotal) > 0);
+  const byClient = {};
+  pendentes.forEach(f => {
+    const key = f.clienteId;
+    if (!byClient[key]) byClient[key] = { nome: f.clienteNome, items: [], clienteId: f.clienteId, totalRestante: 0 };
+    byClient[key].items.push(f);
+    byClient[key].totalRestante += (f.valorRestante || f.valorTotal);
+  });
+
+  let highlightHtml = '';
+  if (currentFiadoCliente) {
+    highlightHtml = `<div id="highlight-cliente" data-id="${currentFiadoCliente}"></div>`;
+    setTimeout(() => {
+      const cards = document.querySelectorAll('.fiado-card');
+      for (let card of cards) {
+        if (card.innerHTML.includes(`onclick="abrirPagamentoFiado(${currentFiadoCliente})"`) ||
+            card.innerHTML.includes(`onclick="cobrarFiadoCliente(${currentFiadoCliente})"`)) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          card.style.border = '3px solid var(--primary)';
+          setTimeout(() => { card.style.border = ''; }, 3000);
+          break;
+        }
+      }
+      currentFiadoCliente = null;
+    }, 500);
+  }
+
+  page.innerHTML = `
+    ${highlightHtml}
+    <div class="card" style="background:linear-gradient(135deg,#FFF9E6,#FFF3CD);border-color:var(--warning);margin-bottom:16px">
+      <div style="font-size:0.85rem;font-weight:700">TOTAL EM FIADO</div>
+      <div class="fiado-total">R$ ${Object.values(byClient).reduce((a,c)=>a+c.totalRestante,0).toFixed(2)}</div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="openModal('modal-cliente')" style="margin-bottom:14px">👤 Novo Cliente</button>
+    ${Object.values(byClient).map(c => `
+      <div class="fiado-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div>
+            <div style="font-weight:800;font-size:1rem">👤 ${c.nome}</div>
+            <div style="font-weight:900;color:var(--danger);font-size:1.3rem">R$ ${c.totalRestante.toFixed(2)}</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-whatsapp btn-sm" onclick="cobrarFiadoCliente(${c.clienteId})">💬 Cobrar</button>
+            <button class="btn btn-success btn-sm" onclick="abrirPagamentoFiado(${c.clienteId})">💰 Pagar</button>
+          </div>
+        </div>
+        ${c.items.map(f => `
+          <div class="fiado-item">
+            <span>${new Date(f.data).toLocaleDateString('pt-BR')} - ${f.itens.map(i=>i.nome+' x'+i.qty).join(', ')}</span>
+            <span style="font-weight:800">R$ ${(f.valorRestante || f.valorTotal).toFixed(2)}</span>
+          </div>
+          ${f.pagamentos && f.pagamentos.length > 0 ? `
+          <div style="font-size:0.75rem;color:var(--text-soft);margin-top:4px">
+            Pagamentos: ${f.pagamentos.map(p => `R$ ${p.valor.toFixed(2)}`).join(' | ')}
+          </div>
+          ` : ''}
+        `).join('')}
+      </div>
+    `).join('')}
+  `;
+}
+
+async function abrirPagamentoFiado(clienteId) {
+  currentFiadoCliente = clienteId;
+  const fiados = await dbGetAll('fiado');
+  const fiadosCliente = fiados.filter(f => f.clienteId === clienteId && !f.pago && (f.valorRestante || f.valorTotal) > 0);
+  const totalRestante = fiadosCliente.reduce((a, f) => a + (f.valorRestante || f.valorTotal), 0);
+  
+  document.getElementById('pagamento-fiado-info').innerHTML = `
+    <div class="card" style="background:#FFF9E6">
+      <div style="font-weight:800">Total em débito</div>
+      <div style="font-size:1.5rem;font-weight:900;color:var(--danger)">R$ ${totalRestante.toFixed(2)}</div>
+    </div>
+  `;
+  document.getElementById('valor-pagamento').value = totalRestante;
+  openModal('modal-pagamento-fiado');
+}
+
+function calcRestanteFiado() {
+  const totalText = document.getElementById('pagamento-fiado-info')?.querySelector('.card div:last-child')?.innerText || 'R$ 0';
+  const total = parseFloat(totalText.replace('R$ ', '')) || 0;
+  const pagamento = parseFloat(document.getElementById('valor-pagamento')?.value) || 0;
+  const restante = total - pagamento;
+  const restanteDiv = document.getElementById('restante-fiado');
+  if (restanteDiv) {
+    restanteDiv.innerHTML = restante > 0 ? `Após pagamento, restante: R$ ${restante.toFixed(2)}` : 'Débito quitado! ✅';
+  }
+}
+
+async function confirmarPagamentoFiado() {
+  if (!currentFiadoCliente) return;
+  const valorPagamento = parseFloat(document.getElementById('valor-pagamento').value);
+  if (valorPagamento <= 0) { showToast('Valor inválido!', 'error'); return; }
+  
+  const fiados = await dbGetAll('fiado');
+  const fiadosCliente = fiados.filter(f => f.clienteId === currentFiadoCliente && !f.pago && (f.valorRestante || f.valorTotal) > 0);
+  let restantePagar = valorPagamento;
+  
+  for (const fiado of fiadosCliente) {
+    if (restantePagar <= 0) break;
+    const debitoAtual = fiado.valorRestante !== undefined ? fiado.valorRestante : fiado.valorTotal;
+    if (restantePagar >= debitoAtual) {
+      fiado.pago = true;
+      fiado.valorRestante = 0;
+      restantePagar -= debitoAtual;
+    } else {
+      fiado.valorRestante = debitoAtual - restantePagar;
+      fiado.pago = false;
+      restantePagar = 0;
+    }
+    if (!fiado.pagamentos) fiado.pagamentos = [];
+    fiado.pagamentos.push({ valor: Math.min(debitoAtual, valorPagamento - (valorPagamento - restantePagar)), data: new Date().toISOString() });
+    await dbPut('fiado', fiado);
+  }
+  
+  showToast(`Pagamento de R$ ${valorPagamento.toFixed(2)} registrado!`, 'success');
+  closeModal('modal-pagamento-fiado');
+  renderFiado();
+}
+
+async function cobrarFiadoCliente(clienteId) {
+  const cliente = await dbGet('clientes', clienteId);
+  if (!cliente) return;
+  const fiados = await dbGetAll('fiado');
+  const fiadosCliente = fiados.filter(f => f.clienteId === clienteId && !f.pago && (f.valorRestante || f.valorTotal) > 0);
+  const totalDebito = fiadosCliente.reduce((a, f) => a + (f.valorRestante || f.valorTotal), 0);
+  const itensLista = fiadosCliente.flatMap(f => f.itens.map(i => `${i.nome} x${i.qty}`)).join(', ');
+  
+  let msg = `Olá ${cliente.nome}! 😊\n\n`;
+  msg += `Seu débito atual é de *R$ ${totalDebito.toFixed(2)}*\n\n`;
+  msg += `Itens: ${itensLista}\n\n`;
+  if (config.chavePix) msg += `💚 *Chave Pix para pagamento:* ${config.chavePix}\n\n`;
+  msg += `Qualquer dúvida, estou à disposição! 🙏`;
+  
+  const tel = cliente.telefone ? '55' + cliente.telefone.replace(/\D/g, '') : '';
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+// ============================================================
+// HISTÓRICO
+// ============================================================
+async function renderHistorico() {
+  const vendas = await dbGetAll('vendas');
+  vendas.sort((a, b) => new Date(b.data) - new Date(a.data));
+  const clientes = await dbGetAll('clientes');
+  const clientesMap = {};
+  clientes.forEach(c => clientesMap[c.id] = c);
+  
+  const page = document.getElementById('page-historico');
+  page.innerHTML = `
+    <div class="card">
+      <div class="card-title">📊 HISTÓRICO DE VENDAS</div>
+      ${vendas.length === 0 ? '<div class="empty-state"><div class="empty-icon">📭</div><p>Nenhuma venda registrada ainda</p></div>' : ''}
+      ${vendas.slice(0,30).map(v => {
+        const cliente = v.clienteId ? clientesMap[v.clienteId] : null;
+        const pagamentoIcon = v.pagamento === 'dinheiro' ? '💵' : v.pagamento === 'pix' ? '💚' : '📋';
+        const pagamentoCor = v.pagamento === 'dinheiro' ? 'badge-orange' : v.pagamento === 'pix' ? 'badge-pix' : 'badge-red';
+        
+        return `
+        <div class="history-item">
+          <div class="history-header">
+            <div class="history-date">📅 ${new Date(v.data).toLocaleString('pt-BR')}</div>
+            <span class="badge ${pagamentoCor}">${pagamentoIcon} ${v.pagamento.toUpperCase()}</span>
+          </div>
+          <div class="history-cliente">👤 ${cliente ? cliente.nome : 'Cliente Avulso'}</div>
+          <div class="history-products">
+            ${v.itens.map(item => `<div class="history-product-item"><span>• ${item.nome} x${item.qty}</span><span>R$ ${(item.preco * item.qty).toFixed(2)}</span></div>`).join('')}
+          </div>
+          <div class="history-footer">
+            <div class="history-total">💰 TOTAL: R$ ${v.total.toFixed(2)}</div>
+            <button class="btn btn-whatsapp btn-sm" onclick="enviarVendaWhatsappCompleta(${v.id})">💬 Enviar</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+// ============================================================
+// CONFIGURAÇÕES
+// ============================================================
+function renderConfig() {
+  const page = document.getElementById('page-config');
+  page.innerHTML = `
+    <div class="card">
+      <div class="card-title">⚙️ Configurações do Sistema</div>
+      <div class="form-group">
+        <label>🏪 Nome do Aplicativo</label>
+        <input type="text" id="config-nome-app" placeholder="Ex: Minha Loja" value="${config.nomeApp.replace(/[🍦]/g, '').trim()}">
+      </div>
+      <div class="form-group">
+        <label>💚 Chave Pix</label>
+        <input type="text" id="config-chave-pix" placeholder="CPF, CNPJ, E-mail ou Telefone" value="${config.chavePix}">
+        <small style="font-size:0.75rem;color:var(--text-soft)">Usada para gerar QR Code e cobranças de fiado</small>
+      </div>
+      <div class="form-group">
+        <label>📱 WhatsApp do Estabelecimento</label>
+        <input type="tel" id="config-whatsapp" placeholder="(11) 99999-9999" value="${config.telefoneWhatsapp}">
+      </div>
+      <button class="btn btn-primary btn-block" onclick="salvarConfiguracoes()">💾 Salvar Configurações</button>
+    </div>
+  `;
+}
+
+async function salvarConfiguracoes() {
+  config.nomeApp = document.getElementById('config-nome-app').value.trim() || 'VendaFácil';
+  config.chavePix = document.getElementById('config-chave-pix').value.trim();
+  config.telefoneWhatsapp = document.getElementById('config-whatsapp').value.trim();
+  await saveConfig();
+  document.getElementById('app-title').innerHTML = `🍦 ${config.nomeApp}`;
+  showToast('Configurações salvas!', 'success');
+  if (currentPage === 'venda') renderVenda();
+}
+
+// ============================================================
+// CLIENTES
+// ============================================================
+async function salvarCliente() {
+  const nome = document.getElementById('cli-nome').value.trim();
+  if (!nome) { showToast('Nome obrigatório!', 'error'); return; }
+  const cli = {
+    nome,
+    telefone: document.getElementById('cli-tel').value,
+    observacao: document.getElementById('cli-obs').value
+  };
+  const editId = document.getElementById('cli-id-edit').value;
+  if (editId) { cli.id = parseInt(editId); await dbPut('clientes', cli); }
+  else await dbAdd('clientes', cli);
+  showToast('Cliente salvo!', 'success');
+  closeModal('modal-cliente');
+  document.getElementById('cli-nome').value = '';
+  document.getElementById('cli-tel').value = '';
+  document.getElementById('cli-obs').value = '';
+  document.getElementById('cli-id-edit').value = '';
+  if (currentPage === 'fiado') renderFiado();
+  if (currentPage === 'venda') renderVenda();
+}
+
+async function deletarCliente(id) {
+  if (!confirm('Excluir cliente?')) return;
+  await dbDelete('clientes', id);
+  showToast('Cliente excluído!', 'success');
+  renderFiado();
+  if (currentPage === 'venda') renderVenda();
+}
+
+// ============================================================
+// BACKUP
+// ============================================================
+function openBackupModal() { openModal('modal-backup'); }
+
+async function fazerBackup() {
+  const data = {
+    produtos: await dbGetAll('produtos'),
+    vendas: await dbGetAll('vendas'),
+    clientes: await dbGetAll('clientes'),
+    fiado: await dbGetAll('fiado'),
+    config: await dbGet('config', 'appConfig')
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Backup criado!', 'success');
+}
+
+async function restaurarBackup(input) {
+  const file = input.files[0];
+  if (!file) return;
+  if (!confirm('Restaurar backup substituirá todos os dados!')) return;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const data = JSON.parse(e.target.result);
+    for (const store of ['produtos', 'vendas', 'clientes', 'fiado']) {
+      const items = await dbGetAll(store);
+      for (const item of items) await dbDelete(store, item.id);
+    }
+    for (const p of data.produtos || []) await dbAdd('produtos', p);
+    for (const v of data.vendas || []) await dbAdd('vendas', v);
+    for (const c of data.clientes || []) await dbAdd('clientes', c);
+    for (const f of data.fiado || []) await dbAdd('fiado', f);
+    if (data.config) await dbPut('config', data.config);
+    showToast('Backup restaurado!', 'success');
+    location.reload();
+  };
+  reader.readAsText(file);
+}
+
+async function confirmarLimparDados() {
+  if (!confirm('Limpar TODOS os dados? Essa ação não pode ser desfeita!')) return;
+  for (const store of ['produtos', 'vendas', 'clientes', 'fiado']) {
+    const items = await dbGetAll(store);
+    for (const item of items) await dbDelete(store, item.id);
+  }
+  showToast('Dados limpos!', 'success');
+  location.reload();
+}
+
+// ============================================================
+// SCANNER
+// ============================================================
+async function openScanner(context) {
+  scannerContext = context;
+  document.getElementById('scanner-modal').style.display = 'flex';
+  try {
+    codeReader = new ZXing.BrowserMultiFormatReader();
+    scanStream = await codeReader.decodeFromConstraints(
+      { video: { facingMode: 'environment' } },
+      document.getElementById('scanner-video'),
+      (result) => { if (result) handleScanResult(result.getText()); }
+    );
+  } catch(e) { showToast('Erro na câmera', 'error'); closeScanner(); }
+}
+
+function closeScanner() {
+  document.getElementById('scanner-modal').style.display = 'none';
+  if (codeReader) { codeReader.reset(); codeReader = null; }
+  if (scanStream) { scanStream.getTracks?.().forEach(t=>t.stop()); scanStream = null; }
+}
+
+async function handleScanResult(code) {
+  closeScanner();
+  if (scannerContext === 'produto') document.getElementById('prod-codigo').value = code;
+  else if (scannerContext === 'venda') {
+    const produtos = await dbGetAll('produtos');
+    const prod = produtos.find(p => p.codigo === code);
+    if (prod) addToCart(prod.id);
+    else showToast('Produto não encontrado', 'error');
+  }
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function getCatEmoji(cat) {
+  const map = { sorvete:'🍦', salgado:'🥐', doce:'🍬', bebida:'🥤', outro:'📦' };
+  return map[cat] || '📦';
+}
+
+function showToast(msg, type) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = 'show ' + type;
+  setTimeout(() => toast.className = '', 2500);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+async function init() {
+  await initDB();
+  await loadConfig();
+  
+  setTimeout(() => {
+    const splash = document.getElementById('splash');
+    splash.style.opacity = '0';
+    setTimeout(() => splash.remove(), 500);
+  }, 1500);
+  
+  renderHome();
+  
+  const produtos = await dbGetAll('produtos');
+  if (produtos.length === 0) {
+    const exemplos = [
+      { nome: 'Picolé de Morango', preco: 4.50, categoria: 'sorvete', estoque: 50 },
+      { nome: 'Sorvete Casquinha', preco: 6.00, categoria: 'sorvete', estoque: 30 },
+      { nome: 'Coxinha', preco: 5.00, categoria: 'salgado', estoque: 20 },
+      { nome: 'Água Mineral', preco: 3.00, categoria: 'bebida', estoque: 40 }
+    ];
+    for (const ex of exemplos) await dbAdd('produtos', ex);
+    renderProdutos();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
